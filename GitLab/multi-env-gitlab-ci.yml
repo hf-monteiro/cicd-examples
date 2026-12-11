@@ -1,18 +1,16 @@
-/*
-This GitLab CI pipeline configures a CI/CD workflow, including build, test, deploy, and promotion across environments, with key features such as:
-
-1. Docker-in-Docker: service** for container operations within CI jobs.
-2. Multi-stage pipeline: for organized workflow from code integration to production deployment.
-3. External services integration: like SonarCloud for code quality checks, AWS for deployments.
-4. Security scans: including SAST, dependency, license, and secret detection to ensure code security.
-5. Version and tag management: for automated versioning and tagging of builds.
-6. Dynamic environment handling: through variables for seamless deployment across dev, QA, staging, and production.
-7. Promotion strategy: to control progression through environments based on defined criteria.
-
-This setup leverages GitLab CI's features for a comprehensive automated workflow from code integration to production.
-
-
-*/
+# This GitLab CI pipeline configures a CI/CD workflow, including build, test, deploy, and promotion across environments, with key features such as:
+#
+# 1. Docker-in-Docker: service** for container operations within CI jobs.
+# 2. Multi-stage pipeline: for organized workflow from code integration to production deployment.
+# 3. External services integration: like SonarCloud for code quality checks, AWS for deployments.
+# 4. Security scans: SAST, dependency scanning (which also reports licenses), and secret detection.
+# 5. Version and tag management: for automated versioning and tagging of builds.
+# 6. Dynamic environment handling: through variables for seamless deployment across dev, QA, staging, and production.
+# 7. Promotion strategy: to control progression through environments based on defined criteria.
+#
+# This setup leverages GitLab CI's features for a comprehensive automated workflow from code integration to production.
+#
+#
 
 image: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}/maven:3.8.5-openjdk-17-slim
 # Defines the stages of the pipeline, each serving a specific purpose in the CI/CD process.
@@ -51,7 +49,6 @@ include:
 # Call security scans
   - template: Jobs/SAST.latest.gitlab-ci.yml
   - template: Jobs/Dependency-Scanning.gitlab-ci.yml
-  - template: Jobs/License-Scanning.gitlab-ci.yml
   - template: Jobs/Secret-Detection.gitlab-ci.yml
   
 variables:
