@@ -1,13 +1,11 @@
 #tf repository pipeline example 
-/*
-This GitLab CI/CD pipeline automates Terraform workflows for a simple development environment. It includes:
-1. Prepare: Initializes Terraform with necessary backends and plugins.
-2. Validate: Ensures Terraform configurations are error-free and generates execution plans.
-3. Build: Creates environment-specific Terraform plans for targeted deployments.
-4. Deploy: Applies Terraform plans manually to control infrastructure changes.
-
-The pipeline uses conditional execution, manual triggers, and variables for dynamic configuration, ensuring precise infrastructure management.
-*/
+# This GitLab CI/CD pipeline automates Terraform workflows for a simple development environment. It includes:
+# 1. Prepare: Initializes Terraform with necessary backends and plugins.
+# 2. Validate: Ensures Terraform configurations are error-free and generates execution plans.
+# 3. Build: Creates environment-specific Terraform plans for targeted deployments.
+# 4. Deploy: Applies Terraform plans manually to control infrastructure changes.
+#
+# The pipeline uses conditional execution, manual triggers, and variables for dynamic configuration, ensuring precise infrastructure management.
 
 # Use the latest stable Terraform image from GitLab's container registry as the base image for all jobs.
 image: registry.gitlab.com/gitlab-org/terraform-images/stable:latest
@@ -25,7 +23,7 @@ variables:
 .before_script_global: &before-script-global
   - terraform --version # Print the Terraform version for debugging purposes.
   - echo "Terraform dir is ${TERRAFORM_DIR}" # Echo the Terraform directory for debugging.
-  - cd "${TERRAFOM_DIR}" # Change to the Terraform directory. There's a typo here; it should be `${TERRAFORM_DIR}`.
+  - cd "${TERRAFORM_DIR}" # Change to the Terraform directory.
   - ls # List the contents of the Terraform directory for debugging.
 
 before_script:

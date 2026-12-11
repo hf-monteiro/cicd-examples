@@ -46,7 +46,7 @@ flowchart LR
 
 - **Docker-in-Docker** — container operations within CI jobs
 - **SonarCloud** — code quality analysis via shared pipeline library
-- **Security scanning** — SAST, dependency scanning, license scanning, and secret detection (GitLab built-in templates)
+- **Security scanning** — SAST, dependency scanning (including license data), and secret detection (GitLab built-in templates)
 - **Version and tag management** — automated versioning tied to branches and merge requests
 - **Environment promotion** — controlled progression from dev through production with manual approval gates
 - **Reusable includes** — shared pipeline library integration via `include:` blocks

@@ -1,13 +1,11 @@
 #tf repository pipeline example 
-/*
-This GitLab CI/CD pipeline automates Terraform workflows across development, staging, QA, and production environments. It includes:
-1. Prepare: Initializes Terraform with necessary backends and plugins.
-2. Validate: Ensures Terraform configurations are error-free and generates execution plans.
-3. Build: Creates environment-specific Terraform plans for targeted deployments.
-4. Deploy: Applies Terraform plans manually to control infrastructure changes.
-
-The pipeline uses conditional execution, manual triggers, and variables for dynamic configuration, ensuring precise infrastructure management.
-*/
+# This GitLab CI/CD pipeline automates Terraform workflows across development, staging, QA, and production environments. It includes:
+# 1. Prepare: Initializes Terraform with necessary backends and plugins.
+# 2. Validate: Ensures Terraform configurations are error-free and generates execution plans.
+# 3. Build: Creates environment-specific Terraform plans for targeted deployments.
+# 4. Deploy: Applies Terraform plans manually to control infrastructure changes.
+#
+# The pipeline uses conditional execution, manual triggers, and variables for dynamic configuration, ensuring precise infrastructure management.
 
 image: registry.gitlab.com/gitlab-org/terraform-images/stable:latest
 
