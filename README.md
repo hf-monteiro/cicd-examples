@@ -1,5 +1,7 @@
 # GitLab CI/CD Pipeline Examples
 
+[![CI](https://github.com/hf-monteiro/cicd-examples/actions/workflows/ci.yml/badge.svg)](https://github.com/hf-monteiro/cicd-examples/actions/workflows/ci.yml)
+
 Pipeline examples for single-environment and multi-environment GitLab CI/CD workflows, Terraform automation, and reusable delivery patterns.
 
 ## Architecture
