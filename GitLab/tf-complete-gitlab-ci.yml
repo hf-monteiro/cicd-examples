@@ -1,4 +1,4 @@
-#tf repository pipeline example 
+# tf repository pipeline example
 # This GitLab CI/CD pipeline automates Terraform workflows across development, staging, QA, and production environments. It includes:
 # 1. Prepare: Initializes Terraform with necessary backends and plugins.
 # 2. Validate: Ensures Terraform configurations are error-free and generates execution plans.
@@ -41,7 +41,7 @@ validate:
     - gitlab-terraform validate # Validate the syntax of Terraform files
     - gitlab-terraform plan # Show what Terraform thinks it will do
 
-# Job to create Terraform plan for the 'dev' environment   
+# Job to create Terraform plan for the 'dev' environment
 plan-dev:
   rules: # Conditional to run this job only for MRs targeting master or commits on master
     - if: ($CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master") || $CI_COMMIT_BRANCH == "master"
@@ -79,7 +79,7 @@ apply-dev:
   dependencies: # Ensure this job runs only after the plan-dev job
     - plan-dev
 
-# Job to create Terraform plan for the 'stage' environment 
+# Job to create Terraform plan for the 'stage' environment
 plan-stage:
   rules: # Conditional to run this job only for MRs targeting stage or commits on stage
     - if: ($CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "stage") || $CI_COMMIT_BRANCH == "stage"
@@ -117,7 +117,7 @@ apply-stage:
   dependencies:  # Ensure this job runs only after the plan-stage job
     - plan-stage
 
-# Job to create Terraform plan for the 'qa' environment 
+# Job to create Terraform plan for the 'qa' environment
 plan-qa:
   rules: # Conditional to run this job only for MRs targeting qa or commits on qa
     - if: ($CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "qa") || $CI_COMMIT_BRANCH == "qa"
@@ -155,7 +155,7 @@ apply-qa:
   dependencies:  # Ensure this job runs only after the plan-qa job
     - plan-qa
 
-# Job to create Terraform plan for the 'prod' environment 
+# Job to create Terraform plan for the 'prod' environment
 plan-prod:
   rules: # Conditional to run this job only for MRs targeting prod or commits on prod
     - if: ($CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "prod") || $CI_COMMIT_BRANCH == "prod"
