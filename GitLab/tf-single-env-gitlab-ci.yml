@@ -1,13 +1,11 @@
-#tf repository pipeline example 
-/*
-This GitLab CI/CD pipeline automates Terraform workflows for a simple development environment. It includes:
-1. Prepare: Initializes Terraform with necessary backends and plugins.
-2. Validate: Ensures Terraform configurations are error-free and generates execution plans.
-3. Build: Creates environment-specific Terraform plans for targeted deployments.
-4. Deploy: Applies Terraform plans manually to control infrastructure changes.
-
-The pipeline uses conditional execution, manual triggers, and variables for dynamic configuration, ensuring precise infrastructure management.
-*/
+# tf repository pipeline example
+# This GitLab CI/CD pipeline automates Terraform workflows for a simple development environment. It includes:
+# 1. Prepare: Initializes Terraform with necessary backends and plugins.
+# 2. Validate: Ensures Terraform configurations are error-free and generates execution plans.
+# 3. Build: Creates environment-specific Terraform plans for targeted deployments.
+# 4. Deploy: Applies Terraform plans manually to control infrastructure changes.
+#
+# The pipeline uses conditional execution, manual triggers, and variables for dynamic configuration, ensuring precise infrastructure management.
 
 # Use the latest stable Terraform image from GitLab's container registry as the base image for all jobs.
 image: registry.gitlab.com/gitlab-org/terraform-images/stable:latest
@@ -25,7 +23,7 @@ variables:
 .before_script_global: &before-script-global
   - terraform --version # Print the Terraform version for debugging purposes.
   - echo "Terraform dir is ${TERRAFORM_DIR}" # Echo the Terraform directory for debugging.
-  - cd "${TERRAFOM_DIR}" # Change to the Terraform directory. There's a typo here; it should be `${TERRAFORM_DIR}`.
+  - cd "${TERRAFORM_DIR}" # Change to the Terraform directory.
   - ls # List the contents of the Terraform directory for debugging.
 
 before_script:
@@ -80,13 +78,14 @@ mr:validate:
 # Define a job for merge request planning in development environment
 mr:plan-dev:
   stage: plan
-  rules:  
+  rules:
     - if: $CI_MERGE_REQUEST_ID  # The job runs only if there's a merge request ID
-  id_tokens:  
+  id_tokens:
     GITLAB_OIDC_TOKEN:  # Configuration for OpenID Connect token used for authentication
       aud: https://gitlab.com
   before_script:  # Commands to run before the main script
     - apk --no-cache add jq  # Install jq for JSON processing
+    # yamllint disable-line rule:line-length
     - alias convert_report="jq -r '([.resource_changes[]?.change.actions?]|flatten)|{\"create\":(map(select(.==\"create\"))|length),\"update\":(map(select(.==\"update\"))|length),\"delete\":(map(select(.==\"delete\"))|length)}'"
     - apk --no-cache add python3 py3-pip
     - pip3 install --upgrade pip && pip3 install --no-cache-dir awscli
