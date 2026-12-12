@@ -51,16 +51,15 @@ flowchart LR
 - **Tag-driven releases:** version tags select which environment a build is published and deployed to
 - **GitLab-managed Terraform state:** `gitlab-terraform` with one state per environment
 - **Manual applies:** Terraform changes wait for someone to run the apply job
+- **No stored AWS keys:** jobs authenticate with GitLab OIDC ID tokens and assume an IAM role per environment
 
 ## Usage
 
 1. Copy the relevant `.yml` file to `.gitlab-ci.yml` in your repository.
 2. Adjust the variables at the top of the file (images, project keys, ECS cluster and service names).
-3. Configure the CI/CD variables the jobs read in your GitLab project settings: AWS credentials, ECR addresses and the Sonar token.
+3. Create an IAM OIDC identity provider for GitLab and one IAM role per environment that trusts your project (audience `sts.amazonaws.com`), then set `AWS_ROLE_ARN_DEV`, `AWS_ROLE_ARN_QA`, `AWS_ROLE_ARN_STAGE` and `AWS_ROLE_ARN_PROD` as CI/CD variables, along with the ECR addresses and the Sonar token. `tf-single-env-gitlab-ci.yml` instead calls `aws sts assume-role-with-web-identity` with a role ARN in the file.
 4. In `multi-env-gitlab-ci.yml`, replace the `exp/pipeline-library` includes and the `exp/tools/release-utilities` trigger with your own projects, or remove them.
 5. Commit and push to trigger the pipeline.
-
-The app pipelines sign in to AWS with static access keys from CI/CD variables; for real use, switch to GitLab's OIDC ID tokens with an IAM role.
 
 ## License
 

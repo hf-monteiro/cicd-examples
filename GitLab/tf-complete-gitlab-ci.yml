@@ -15,7 +15,21 @@ cache:
   paths: # Cache the .terraform directory to reuse between jobs
     - ${TF_ROOT}/.terraform
 
+variables:
+  AWS_WEB_IDENTITY_TOKEN_FILE: /tmp/aws-id-token
+
+# AWS access through GitLab OIDC instead of stored access keys. Each job that
+# extends .aws-oidc gets a short-lived ID token; the AWS CLI and Terraform's AWS
+# provider exchange it for role credentials using AWS_ROLE_ARN and
+# AWS_WEB_IDENTITY_TOKEN_FILE. Set AWS_ROLE_ARN_DEV/QA/STAGE/PROD as CI/CD
+# variables holding IAM roles that trust this GitLab project.
+.aws-oidc:
+  id_tokens:
+    AWS_ID_TOKEN:
+      aud: sts.amazonaws.com
+
 before_script:
+  - printf '%s' "$AWS_ID_TOKEN" > "$AWS_WEB_IDENTITY_TOKEN_FILE"
   - cd ${TF_ROOT}
 
 stages:
@@ -31,26 +45,26 @@ init:
 
 # Job to validate Terraform configurations
 validate:
+  extends: .aws-oidc
   stage: validate
   variables:
     TF_ROOT: ${CI_PROJECT_DIR}/new_envs/dev
     TF_ADDRESS: ${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/terraform/state/dev-state # tells GitLab to access the Terraform state file named dev-state
-    TF_ACCESS_ID: ${AWS_KEY_ID_DEV}
-    TF_SECRET_KEY: ${AWS_SECRET_KEY_DEV}
+    AWS_ROLE_ARN: ${AWS_ROLE_ARN_DEV}
   script:
     - gitlab-terraform validate # Validate the syntax of Terraform files
     - gitlab-terraform plan # Show what Terraform thinks it will do
 
 # Job to create Terraform plan for the 'dev' environment
 plan-dev:
+  extends: .aws-oidc
   rules: # Conditional to run this job only for MRs targeting master or commits on master
     - if: ($CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master") || $CI_COMMIT_BRANCH == "master"
   stage: build
   variables:
     TF_ROOT: ${CI_PROJECT_DIR}/new_envs/dev
     TF_ADDRESS: ${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/terraform/state/dev-state # tells GitLab to access the Terraform state file named dev-state
-    TF_ACCESS_ID: ${AWS_KEY_ID_DEV}
-    TF_SECRET_KEY: ${AWS_SECRET_KEY_DEV}
+    AWS_ROLE_ARN: ${AWS_ROLE_ARN_DEV}
   script:
     - gitlab-terraform plan
     - gitlab-terraform plan-json
@@ -63,6 +77,7 @@ plan-dev:
 
 # Job to apply the 'dev' environment plan
 apply-dev:
+  extends: .aws-oidc
   stage: deploy
   rules: # Conditional to allow manual trigger for approved MRs to master or commits on master
     - if: ($CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master" && $CI_MERGE_REQUEST_APPROVED) || $CI_COMMIT_BRANCH == "master"
@@ -70,8 +85,7 @@ apply-dev:
   variables:
     TF_ROOT: ${CI_PROJECT_DIR}/new_envs/dev
     TF_ADDRESS: ${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/terraform/state/dev-state # tells GitLab to access the Terraform state file named dev-state
-    TF_ACCESS_ID: ${AWS_KEY_ID_DEV}
-    TF_SECRET_KEY: ${AWS_SECRET_KEY_DEV}
+    AWS_ROLE_ARN: ${AWS_ROLE_ARN_DEV}
   environment: # Define the deployment environment
     name: dev
   script:
@@ -81,14 +95,14 @@ apply-dev:
 
 # Job to create Terraform plan for the 'stage' environment
 plan-stage:
+  extends: .aws-oidc
   rules: # Conditional to run this job only for MRs targeting stage or commits on stage
     - if: ($CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "stage") || $CI_COMMIT_BRANCH == "stage"
   stage: build
   variables:
     TF_ROOT: ${CI_PROJECT_DIR}/new_envs/dev
     TF_ADDRESS: ${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/terraform/state/stage-state # tells GitLab to access the Terraform state file named stage-state
-    TF_ACCESS_ID: ${AWS_KEY_ID_STAGE}
-    TF_SECRET_KEY: ${AWS_SECRET_KEY_STAGE}
+    AWS_ROLE_ARN: ${AWS_ROLE_ARN_STAGE}
   script:
     - gitlab-terraform plan
     - gitlab-terraform plan-json
@@ -101,6 +115,7 @@ plan-stage:
 
 # Job to apply the 'stage' environment plan
 apply-stage:
+  extends: .aws-oidc
   rules: # Conditional to allow manual trigger for approved MRs to stage or commits on stage
     - if: ($CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME  == "stage" && $CI_MERGE_REQUEST_APPROVED) || $CI_COMMIT_BRANCH == "stage"
       when: manual # Require manual action to apply
@@ -108,8 +123,7 @@ apply-stage:
   variables:
     TF_ROOT: ${CI_PROJECT_DIR}/new_envs/dev
     TF_ADDRESS: ${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/terraform/state/stage-state # tells GitLab to access the Terraform state file named stage-state
-    TF_ACCESS_ID: ${AWS_KEY_ID_STAGE}
-    TF_SECRET_KEY: ${AWS_SECRET_KEY_STAGE}
+    AWS_ROLE_ARN: ${AWS_ROLE_ARN_STAGE}
   environment: # Define the deployment environment
     name: stage
   script:
@@ -119,14 +133,14 @@ apply-stage:
 
 # Job to create Terraform plan for the 'qa' environment
 plan-qa:
+  extends: .aws-oidc
   rules: # Conditional to run this job only for MRs targeting qa or commits on qa
     - if: ($CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "qa") || $CI_COMMIT_BRANCH == "qa"
   stage: build
   variables:
     TF_ROOT: ${CI_PROJECT_DIR}/new_envs/dev
     TF_ADDRESS: ${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/terraform/state/qa-state # tells GitLab to access the Terraform state file named qa-state
-    TF_ACCESS_ID: ${AWS_KEY_ID_QA}
-    TF_SECRET_KEY: ${AWS_SECRET_KEY_QA}
+    AWS_ROLE_ARN: ${AWS_ROLE_ARN_QA}
   script:
     - gitlab-terraform plan
     - gitlab-terraform plan-json
@@ -139,6 +153,7 @@ plan-qa:
 
 # Job to apply the 'qa' environment plan
 apply-qa:
+  extends: .aws-oidc
   rules: # Conditional to allow manual trigger for approved MRs to qa or commits on qa
     - if: ($CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME  == "qa" && $CI_MERGE_REQUEST_APPROVED) || $CI_COMMIT_BRANCH == "qa"
       when: manual # Require manual action to apply
@@ -146,8 +161,7 @@ apply-qa:
   variables:
     TF_ROOT: ${CI_PROJECT_DIR}/new_envs/dev
     TF_ADDRESS: ${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/terraform/state/qa-state # tells GitLab to access the Terraform state file named qa-state
-    TF_ACCESS_ID: ${AWS_KEY_ID_QA}
-    TF_SECRET_KEY: ${AWS_SECRET_KEY_QA}
+    AWS_ROLE_ARN: ${AWS_ROLE_ARN_QA}
   environment: # Define the deployment environment
     name: qa
   script:
@@ -157,14 +171,14 @@ apply-qa:
 
 # Job to create Terraform plan for the 'prod' environment
 plan-prod:
+  extends: .aws-oidc
   rules: # Conditional to run this job only for MRs targeting prod or commits on prod
     - if: ($CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "prod") || $CI_COMMIT_BRANCH == "prod"
   stage: build
   variables:
     TF_ROOT: ${CI_PROJECT_DIR}/new_envs/dev
     TF_ADDRESS: ${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/terraform/state/prod-state # tells GitLab to access the Terraform state file named prod-state
-    TF_ACCESS_ID: ${AWS_KEY_ID_PROD}
-    TF_SECRET_KEY: ${AWS_SECRET_KEY_PROD}
+    AWS_ROLE_ARN: ${AWS_ROLE_ARN_PROD}
   environment:
     name: prod
   script:
@@ -179,6 +193,7 @@ plan-prod:
 
 # Job to apply the 'prod' environment plan
 apply-prod:
+  extends: .aws-oidc
   rules: # Conditional to allow manual trigger for approved MRs to prod or commits on prod
     - if: ($CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME  == "prod" && $CI_MERGE_REQUEST_APPROVED) || $CI_COMMIT_BRANCH == "prod"
       when: manual # Require manual action to apply
@@ -186,8 +201,7 @@ apply-prod:
   variables:
     TF_ROOT: ${CI_PROJECT_DIR}/new_envs/dev
     TF_ADDRESS: ${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/terraform/state/prod-state # tells GitLab to access the Terraform state file named prod-state
-    TF_ACCESS_ID: ${AWS_KEY_ID_PROD}
-    TF_SECRET_KEY: ${AWS_SECRET_KEY_PROD}
+    AWS_ROLE_ARN: ${AWS_ROLE_ARN_PROD}
   environment: # Define the deployment environment
     name: prod
   script:

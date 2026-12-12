@@ -13,11 +13,22 @@ services:
     command: ["--tls=false"]
 
 variables:
+  AWS_WEB_IDENTITY_TOKEN_FILE: /tmp/aws-id-token
   SONAR_USER_HOME: "${CI_PROJECT_DIR}/.sonar"
   DOCKER_HOST: tcp://docker:2375
   DOCKER_DRIVER: overlay2
   DOCKER_TLS_CERTDIR: ""
   GIT_DEPTH: "0"  # Tells git to fetch all the branches of the project, required by the analysis task
+
+# AWS access through GitLab OIDC instead of stored access keys. Each job that
+# extends .aws-oidc gets a short-lived ID token; the AWS CLI and Terraform's AWS
+# provider exchange it for role credentials using AWS_ROLE_ARN and
+# AWS_WEB_IDENTITY_TOKEN_FILE. Set AWS_ROLE_ARN_DEV/QA/STAGE/PROD as CI/CD
+# variables holding IAM roles that trust this GitLab project.
+.aws-oidc:
+  id_tokens:
+    AWS_ID_TOKEN:
+      aud: sts.amazonaws.com
 
 build-dev:
   stage: build
@@ -94,6 +105,7 @@ integration-test:
 
 # DevOps team will update this step
 publish-dev:
+  extends: .aws-oidc
   stage: publish
   only:
     - /^([0-9]+(\.[0-9]+)+)-dev/i
@@ -109,8 +121,8 @@ publish-dev:
   script:
     - echo "Starting building docker image"
     - echo $ECR_REPOSITORY_ADDRESS_DEV/$REPOSITORY_NAME_DEV:$CI_COMMIT_SHORT_SHA
-    - export AWS_ACCESS_KEY_ID=$AWS_ACCESS_KEY_ID_DEV
-    - export AWS_SECRET_ACCESS_KEY=$AWS_SECRET_ACCESS_KEY_DEV
+    - printf '%s' "$AWS_ID_TOKEN" > "$AWS_WEB_IDENTITY_TOKEN_FILE"
+    - export AWS_ROLE_ARN=$AWS_ROLE_ARN_DEV
     - export AWS_DEFAULT_REGION=$AWS_DEFAULT_REGION
     - echo $ECR_REPOSITORY_ADDRESS_DEV
     - docker build -t $ECR_REPOSITORY_ADDRESS_DEV/$REPOSITORY_NAME_DEV:$CI_COMMIT_SHORT_SHA -f Dockerfile .
@@ -121,6 +133,7 @@ publish-dev:
     - docker push $ECR_REPOSITORY_ADDRESS_DEV/$REPOSITORY_NAME_DEV:$CI_COMMIT_SHORT_SHA
 
 publish-stage:
+  extends: .aws-oidc
   stage: publish
   only:
     - /^([0-9]+(\.[0-9]+)+)-stage/i
@@ -136,8 +149,8 @@ publish-stage:
   script:
     - echo "Starting building docker image"
     - echo $ECR_REPOSITORY_ADDRESS_STAGE/$REPOSITORY_NAME_STAGE:$CI_COMMIT_SHORT_SHA
-    - export AWS_ACCESS_KEY_ID=$AWS_ACCESS_KEY_ID_STAGE
-    - export AWS_SECRET_ACCESS_KEY=$AWS_SECRET_ACCESS_KEY_STAGE
+    - printf '%s' "$AWS_ID_TOKEN" > "$AWS_WEB_IDENTITY_TOKEN_FILE"
+    - export AWS_ROLE_ARN=$AWS_ROLE_ARN_STAGE
     - export AWS_DEFAULT_REGION=$AWS_DEFAULT_REGION
     - echo $ECR_REPOSITORY_ADDRESS_STAGE
     - docker build -t $ECR_REPOSITORY_ADDRESS_STAGE/$REPOSITORY_NAME_STAGE:$CI_COMMIT_SHORT_SHA -f Dockerfile .
@@ -148,6 +161,7 @@ publish-stage:
     - docker push $ECR_REPOSITORY_ADDRESS_STAGE/$REPOSITORY_NAME_STAGE:$CI_COMMIT_SHORT_SHA
 
 publish-qa:
+  extends: .aws-oidc
   stage: publish
   only:
     - /^([0-9]+(\.[0-9]+)+)-qa/i
@@ -163,8 +177,8 @@ publish-qa:
   script:
     - echo "Starting building docker image"
     - echo $ECR_REPOSITORY_ADDRESS_QA/$REPOSITORY_NAME_QA:$CI_COMMIT_SHORT_SHA
-    - export AWS_ACCESS_KEY_ID=$AWS_ACCESS_KEY_ID_QA
-    - export AWS_SECRET_ACCESS_KEY=$AWS_SECRET_ACCESS_KEY_QA
+    - printf '%s' "$AWS_ID_TOKEN" > "$AWS_WEB_IDENTITY_TOKEN_FILE"
+    - export AWS_ROLE_ARN=$AWS_ROLE_ARN_QA
     - export AWS_DEFAULT_REGION=$AWS_DEFAULT_REGION
     - echo $ECR_REPOSITORY_ADDRESS_QA
     - docker build -t $ECR_REPOSITORY_ADDRESS_QA/$REPOSITORY_NAME_QA:$CI_COMMIT_SHORT_SHA -f Dockerfile .
@@ -175,6 +189,7 @@ publish-qa:
     - docker push $ECR_REPOSITORY_ADDRESS_QA/$REPOSITORY_NAME_QA:$CI_COMMIT_SHORT_SHA
 
 publish-prod:
+  extends: .aws-oidc
   stage: publish
   only:
     - /^([0-9]+(\.[0-9]+)+)-prod/i
@@ -190,8 +205,8 @@ publish-prod:
   script:
     - echo "Starting building docker image"
     - echo $ECR_REPOSITORY_ADDRESS_PROD/$REPOSITORY_NAME_PROD:$CI_COMMIT_SHORT_SHA
-    - export AWS_ACCESS_KEY_ID=$AWS_ACCESS_KEY_ID_PROD
-    - export AWS_SECRET_ACCESS_KEY=$AWS_SECRET_ACCESS_KEY_PROD
+    - printf '%s' "$AWS_ID_TOKEN" > "$AWS_WEB_IDENTITY_TOKEN_FILE"
+    - export AWS_ROLE_ARN=$AWS_ROLE_ARN_PROD
     - export AWS_DEFAULT_REGION=$AWS_DEFAULT_REGION
     - echo $ECR_REPOSITORY_ADDRESS_PROD
     - docker build -t $ECR_REPOSITORY_ADDRESS_PROD/$REPOSITORY_NAME_PROD:$CI_COMMIT_SHORT_SHA -f Dockerfile .
@@ -202,6 +217,7 @@ publish-prod:
     - docker push $ECR_REPOSITORY_ADDRESS_PROD/$REPOSITORY_NAME_PROD:$CI_COMMIT_SHORT_SHA
 
 deploy-dev:
+  extends: .aws-oidc
   stage: deploy
   variables:
     CI_AWS_ECS_CLUSTER: exp-dev-cluster
@@ -220,8 +236,8 @@ deploy-dev:
   script:
     - echo "Starting building docker image"
     - echo $ECR_REPOSITORY_ADDRESS_DEV/$REPOSITORY_NAME_DEV:$CI_COMMIT_SHORT_SHA
-    - export AWS_ACCESS_KEY_ID=$AWS_ACCESS_KEY_ID_DEV
-    - export AWS_SECRET_ACCESS_KEY=$AWS_SECRET_ACCESS_KEY_DEV
+    - printf '%s' "$AWS_ID_TOKEN" > "$AWS_WEB_IDENTITY_TOKEN_FILE"
+    - export AWS_ROLE_ARN=$AWS_ROLE_ARN_DEV
     - export AWS_DEFAULT_REGION=$AWS_DEFAULT_REGION
     - aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin $ECR_REPOSITORY_ADDRESS_DEV
     - docker pull $ECR_REPOSITORY_ADDRESS_DEV/$REPOSITORY_NAME_DEV:$CI_COMMIT_SHORT_SHA
@@ -232,6 +248,7 @@ deploy-dev:
     - aws ecs update-service --cluster $CI_AWS_ECS_CLUSTER --service $CI_AWS_ECS_SERVICE --force-new-deployment
 
 deploy-qa:
+  extends: .aws-oidc
   stage: deploy
   variables:
     CI_AWS_ECS_CLUSTER: exp-qa-cluster
@@ -250,8 +267,8 @@ deploy-qa:
   script:
     - echo "Starting building docker image"
     - echo $ECR_REPOSITORY_ADDRESS_QA/$REPOSITORY_NAME_QA:$CI_COMMIT_SHORT_SHA
-    - export AWS_ACCESS_KEY_ID=$AWS_ACCESS_KEY_ID_QA
-    - export AWS_SECRET_ACCESS_KEY=$AWS_SECRET_ACCESS_KEY_QA
+    - printf '%s' "$AWS_ID_TOKEN" > "$AWS_WEB_IDENTITY_TOKEN_FILE"
+    - export AWS_ROLE_ARN=$AWS_ROLE_ARN_QA
     - export AWS_DEFAULT_REGION=$AWS_DEFAULT_REGION
     - aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin $ECR_REPOSITORY_ADDRESS_QA
     - docker pull $ECR_REPOSITORY_ADDRESS_QA/$REPOSITORY_NAME_QA:$CI_COMMIT_SHORT_SHA
@@ -262,6 +279,7 @@ deploy-qa:
     - aws ecs update-service --cluster $CI_AWS_ECS_CLUSTER --service $CI_AWS_ECS_SERVICE --force-new-deployment
 
 deploy-stage:
+  extends: .aws-oidc
   stage: deploy
   variables:
     CI_AWS_ECS_CLUSTER: exp-stage-cluster
@@ -280,8 +298,8 @@ deploy-stage:
   script:
     - echo "Starting building docker image"
     - echo $ECR_REPOSITORY_ADDRESS_STAGE/$REPOSITORY_NAME_STAGE:$CI_COMMIT_SHORT_SHA
-    - export AWS_ACCESS_KEY_ID=$AWS_ACCESS_KEY_ID_STAGE
-    - export AWS_SECRET_ACCESS_KEY=$AWS_SECRET_ACCESS_KEY_STAGE
+    - printf '%s' "$AWS_ID_TOKEN" > "$AWS_WEB_IDENTITY_TOKEN_FILE"
+    - export AWS_ROLE_ARN=$AWS_ROLE_ARN_STAGE
     - export AWS_DEFAULT_REGION=$AWS_DEFAULT_REGION
     - aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin $ECR_REPOSITORY_ADDRESS_STAGE
     - docker pull $ECR_REPOSITORY_ADDRESS_STAGE/$REPOSITORY_NAME_STAGE:$CI_COMMIT_SHORT_SHA
@@ -292,6 +310,7 @@ deploy-stage:
     - aws ecs update-service --cluster $CI_AWS_ECS_CLUSTER --service $CI_AWS_ECS_SERVICE --force-new-deployment
 
 deploy-prod:
+  extends: .aws-oidc
   stage: deploy
   variables:
     CI_AWS_ECS_CLUSTER: exp-prod-cluster
@@ -310,8 +329,8 @@ deploy-prod:
   script:
     - echo "Starting building docker image"
     - echo $ECR_REPOSITORY_ADDRESS_PROD/$REPOSITORY_NAME_PROD:$CI_COMMIT_SHORT_SHA
-    - export AWS_ACCESS_KEY_ID=$AWS_ACCESS_KEY_ID_PROD
-    - export AWS_SECRET_ACCESS_KEY=$AWS_SECRET_ACCESS_KEY_PROD
+    - printf '%s' "$AWS_ID_TOKEN" > "$AWS_WEB_IDENTITY_TOKEN_FILE"
+    - export AWS_ROLE_ARN=$AWS_ROLE_ARN_PROD
     - export AWS_DEFAULT_REGION=$AWS_DEFAULT_REGION
     - aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin $ECR_REPOSITORY_ADDRESS_PROD
     - docker pull $ECR_REPOSITORY_ADDRESS_PROD/$REPOSITORY_NAME_PRODV:$CI_COMMIT_SHORT_SHA
