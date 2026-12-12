@@ -59,3 +59,7 @@ flowchart LR
 2. Adjust variables at the top of the file (image, project key, service name, etc.)
 3. Configure required CI/CD variables in your GitLab project settings (AWS credentials, Sonar token, registry credentials)
 4. Commit and push to trigger the pipeline
+
+## License
+
+Released under the [MIT License](LICENSE).
