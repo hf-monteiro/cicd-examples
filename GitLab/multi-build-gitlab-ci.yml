@@ -82,7 +82,7 @@ build-prod:
     name: target
     paths:
       - core/target/api.war
-      
+
 integration-test:
   stage: test
   before_script:
@@ -99,7 +99,7 @@ publish-dev:
     - /^([0-9]+(\.[0-9]+)+)-dev/i
   image:
     name: amazon/aws-cli:2.1.38
-    entrypoint: [ "" ]
+    entrypoint: [""]
   services:
     - docker:18.09.7-dind
   before_script:
@@ -126,7 +126,7 @@ publish-stage:
     - /^([0-9]+(\.[0-9]+)+)-stage/i
   image:
     name: amazon/aws-cli:2.1.38
-    entrypoint: [ "" ]
+    entrypoint: [""]
   services:
     - docker:18.09.7-dind
   before_script:
@@ -153,7 +153,7 @@ publish-qa:
     - /^([0-9]+(\.[0-9]+)+)-qa/i
   image:
     name: amazon/aws-cli:2.1.38
-    entrypoint: [ "" ]
+    entrypoint: [""]
   services:
     - docker:18.09.7-dind
   before_script:
@@ -180,7 +180,7 @@ publish-prod:
     - /^([0-9]+(\.[0-9]+)+)-prod/i
   image:
     name: amazon/aws-cli:2.1.38
-    entrypoint: [ "" ]
+    entrypoint: [""]
   services:
     - docker:18.09.7-dind
   before_script:
@@ -210,7 +210,7 @@ deploy-dev:
     - /([0-9]+(\.[0-9]+)+)-dev/i
   image:
     name: amazon/aws-cli:2.1.38
-    entrypoint: [ "" ]
+    entrypoint: [""]
   services:
     - docker:18.09.7-dind
   before_script:
@@ -240,7 +240,7 @@ deploy-qa:
     - /([0-9]+(\.[0-9]+)+)-qa/i
   image:
     name: amazon/aws-cli:2.1.38
-    entrypoint: [ "" ]
+    entrypoint: [""]
   services:
     - docker:18.09.7-dind
   before_script:
@@ -270,7 +270,7 @@ deploy-stage:
     - /([0-9]+(\.[0-9]+)+)-stage/i
   image:
     name: amazon/aws-cli:2.1.38
-    entrypoint: [ "" ]
+    entrypoint: [""]
   services:
     - docker:18.09.7-dind
   before_script:
@@ -300,7 +300,7 @@ deploy-prod:
     - /([0-9]+(\.[0-9]+)+)-prod/i
   image:
     name: amazon/aws-cli:2.1.38
-    entrypoint: [ "" ]
+    entrypoint: [""]
   services:
     - docker:18.09.7-dind
   before_script:

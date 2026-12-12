@@ -1,18 +1,16 @@
-/*
-This GitLab CI pipeline configures a CI/CD workflow, including build, test, deploy, and promotion across environments, with key features such as:
-
-1. Docker-in-Docker: service** for container operations within CI jobs.
-2. Multi-stage pipeline: for organized workflow from code integration to production deployment.
-3. External services integration: like SonarCloud for code quality checks, AWS for deployments.
-4. Security scans: including SAST, dependency, license, and secret detection to ensure code security.
-5. Version and tag management: for automated versioning and tagging of builds.
-6. Dynamic environment handling: through variables for seamless deployment across dev, QA, staging, and production.
-7. Promotion strategy: to control progression through environments based on defined criteria.
-
-This setup leverages GitLab CI's features for a comprehensive automated workflow from code integration to production.
-
-
-*/
+# This GitLab CI pipeline configures a CI/CD workflow, including build, test, deploy, and promotion across environments, with key features such as:
+#
+# 1. Docker-in-Docker: service** for container operations within CI jobs.
+# 2. Multi-stage pipeline: for organized workflow from code integration to production deployment.
+# 3. External services integration: like SonarCloud for code quality checks, AWS for deployments.
+# 4. Security scans: SAST, dependency scanning (which also reports licenses), and secret detection.
+# 5. Version and tag management: for automated versioning and tagging of builds.
+# 6. Dynamic environment handling: through variables for seamless deployment across dev, QA, staging, and production.
+# 7. Promotion strategy: to control progression through environments based on defined criteria.
+#
+# This setup leverages GitLab CI's features for a comprehensive automated workflow from code integration to production.
+#
+#
 
 image: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}/maven:3.8.5-openjdk-17-slim
 # Defines the stages of the pipeline, each serving a specific purpose in the CI/CD process.
@@ -34,26 +32,25 @@ services:
     # explicitly disable tls to avoid docker startup interruption
     command: ["--tls=false"]
 
-#INCLUDE SECTION
+# Include section
 include:
-# Call SonarCloud template
+  # Call SonarCloud template
   - project: 'exp/pipeline-library'
     file: 'tests/.sonarcloud.yml'
 
-# Call TestContainers template  
+  # Call TestContainers template
   - project: 'exp/pipeline-library'
     file: 'docker-actions/.docker-login.yml'
 
-# Call mr-deploy template
+  # Call mr-deploy template
   - project: 'exp/pipeline-library'
     file: 'aws-actions/.mr-deploy.yml'
 
-# Call security scans
+  # Call security scans
   - template: Jobs/SAST.latest.gitlab-ci.yml
   - template: Jobs/Dependency-Scanning.gitlab-ci.yml
-  - template: Jobs/License-Scanning.gitlab-ci.yml
   - template: Jobs/Secret-Detection.gitlab-ci.yml
-  
+
 variables:
   SONAR_USER_HOME: "${CI_PROJECT_DIR}/.sonar"  # Defines the location of the analysis task cache
   SONAR_PROJECT: "project-key-value"
@@ -89,7 +86,7 @@ sonarcloud-check:
   stage: test
   only:
     - merge_requests
-  extends:  
+  extends:
     - .sonarcloud
 
 # Trigger to call the E2E test downstream pipeline
@@ -164,13 +161,13 @@ mr-deploy-dev:
     AWS_ECS_CLUSTER: exp-dev-cluster
     AWS_ECS_SERVICE_APP: exp-app-dev
     AWS_ECS_SERVICE_WEB: exp-web-dev
-  extends: 
+  extends:
     - .mr-deploy-dev
   before_script:
     - amazon-linux-extras install docker
     - aws --version
     - docker --version
-    - export COMMIT_app=$(date +"%Y%m%d")  
+    - export COMMIT_app=$(date +"%Y%m%d")
     - export AWS_ACCESS_KEY_ID=$AWS_ACCESS_KEY_ID_DEV
     - export AWS_SECRET_ACCESS_KEY=$AWS_SECRET_ACCESS_KEY_DEV
     - export AWS_DEFAULT_REGION=$AWS_DEFAULT_REGION
@@ -183,7 +180,7 @@ publish-dev:
     - /^([0-9]+(\.[0-9]+)+)-dev/i
   image:
     name: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}/amazon/aws-cli:2.1.38
-    entrypoint: [ "" ]
+    entrypoint: [""]
   services:
     - docker:24-dind
   before_script:
@@ -217,7 +214,7 @@ deploy-dev:
     AWS_ECS_SERVICE_WEB: exp-web-dev
   image:
     name: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}/amazon/aws-cli:2.1.38
-    entrypoint: [ "" ]
+    entrypoint: [""]
   services:
     - docker:dind
   before_script:
@@ -246,7 +243,7 @@ deploy-dev:
 promote-qa:
   stage: promote
   environment:
-    name: qa  
+    name: qa
   only:
     - /([0-9]+(\.[0-9]+)+)-qa/i
   variables:
@@ -255,7 +252,7 @@ promote-qa:
     AWS_ECS_SERVICE_WEB: exp-web-qa
   image:
     name: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}/amazon/aws-cli:2.1.38
-    entrypoint: [ "" ]
+    entrypoint: [""]
   services:
     - docker:24-dind
   before_script:
@@ -298,7 +295,7 @@ update-jira:
 promote-stage:
   stage: promote
   environment:
-    name: stage  
+    name: stage
   only:
     - /([0-9]+(\.[0-9]+)+)-stage/i
   variables:
@@ -307,7 +304,7 @@ promote-stage:
     AWS_ECS_SERVICE_WEB: exp-web-stage
   image:
     name: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}/amazon/aws-cli:2.1.38
-    entrypoint: [ "" ]
+    entrypoint: [""]
   services:
     - docker:24-dind
   before_script:
@@ -348,7 +345,7 @@ promote-prod:
     AWS_ECS_SERVICE_WEB: exp-web-prod
   image:
     name: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}/amazon/aws-cli:2.1.38
-    entrypoint: [ "" ]
+    entrypoint: [""]
   services:
     - docker:18.09.7-dind
   before_script:
